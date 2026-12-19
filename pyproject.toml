@@ -24,6 +24,7 @@ pyglet = "*"
 imageio = "*"
 imageio-ffmpeg = "*"
 jupyterlab = "*"
+ipywidgets = "*"
 
 [tool.pixi.pypi-dependencies]
 huggingfacerl = { path = ".", editable = true }
