@@ -11,10 +11,11 @@
 #SBATCH --job-name=rlnote
 #SBATCH --account=m5207
 #SBATCH --constraint=gpu
-#SBATCH --qos=regular
+#SBATCH --qos=shared
 #SBATCH --nodes=1
-#SBATCH --gpus-per-node=1
-#SBATCH --cpus-per-task=16
+#SBATCH --ntasks=1
+#SBATCH --gpus-per-task=1
+#SBATCH --cpus-per-task=32
 #SBATCH --time=02:00:00
 #SBATCH --output=%x-%j.out
 
@@ -26,7 +27,10 @@ cd "${SLURM_SUBMIT_DIR}"
 [[ -f "${NOTEBOOK}" ]] || { echo "Notebook not found: ${NOTEBOOK}" >&2; exit 1; }
 
 echo "Job ${SLURM_JOB_ID} on $(hostname): executing ${NOTEBOOK}"
-nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv || true
+# Launch GPU work with srun: Slurm applies the GPU binding (--gpus-per-task) to job
+# steps, and the batch script itself may see every GPU on the node.
+export SLURM_CPU_BIND="cores"
+srun bash -c 'echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"; nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv || true'
 
 # Activate the prod environment directly instead of through `pixi run`
 ENV_PREFIX="${SLURM_SUBMIT_DIR}/.pixi/envs/prod"
@@ -42,10 +46,13 @@ for script in "${ENV_PREFIX}"/etc/conda/activate.d/*.sh; do
 done
 set -u
 
+# Tell the notebook it's running unattended, so steps that wait for a person fail
+export HFRL_BATCH=1
+
 # --allow-errors: keep going past a failing cell so the outputs are always saved
 #   (otherwise nbconvert writes nothing, and the whole run's output is lost).
 # timeout=-1: no per-cell time limit (training cells can run for a long time).
-jupyter nbconvert \
+srun jupyter nbconvert \
     --to notebook \
     --execute \
     --inplace \
