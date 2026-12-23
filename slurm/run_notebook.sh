@@ -8,13 +8,13 @@
 # is spent installing:
 #   pixi install -e prod
 #
-#SBATCH --job-name=notebook
-#SBATCH --account=mXXXX            # <-- your NERSC project
+#SBATCH --job-name=rlnote
+#SBATCH --account=m5207
 #SBATCH --constraint=gpu
-#SBATCH --qos=regular              # use "debug" for quick tests (max 30 min)
+#SBATCH --qos=regular
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task=16
 #SBATCH --time=02:00:00
 #SBATCH --output=%x-%j.out
 
