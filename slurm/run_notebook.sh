@@ -6,7 +6,7 @@
 #
 # Install the prod environment beforehand (e.g. on a login node) so no GPU time
 # is spent installing:
-#   pixi install -e prod
+#   pixi install -e prod --platform linux-64-cuda-12   (the flag is only needed on CPU-only login nodes)
 #
 #SBATCH --job-name=rlnote
 #SBATCH --account=m5207
@@ -28,24 +28,36 @@ cd "${SLURM_SUBMIT_DIR}"
 echo "Job ${SLURM_JOB_ID} on $(hostname): executing ${NOTEBOOK}"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv || true
 
-# --frozen: use pixi.lock as-is, never re-solve or update it inside a job.
+# Activate the prod environment directly instead of through `pixi run`
+ENV_PREFIX="${SLURM_SUBMIT_DIR}/.pixi/envs/prod"
+[[ -x "${ENV_PREFIX}/bin/python" ]] || {
+    echo "prod environment not found; run 'pixi install -e prod' on a login node first" >&2
+    exit 1
+}
+export CONDA_PREFIX="${ENV_PREFIX}"
+export PATH="${ENV_PREFIX}/bin:${PATH}"
+set +u  # the packages' activation scripts may reference unset variables
+for script in "${ENV_PREFIX}"/etc/conda/activate.d/*.sh; do
+    if [[ -e "${script}" ]]; then source "${script}"; fi
+done
+set -u
+
 # --allow-errors: keep going past a failing cell so the outputs are always saved
 #   (otherwise nbconvert writes nothing, and the whole run's output is lost).
 # timeout=-1: no per-cell time limit (training cells can run for a long time).
-pixi run --frozen -e prod \
-    jupyter nbconvert \
-        --to notebook \
-        --execute \
-        --inplace \
-        --allow-errors \
-        --ExecutePreprocessor.kernel_name=python3 \
-        --ExecutePreprocessor.timeout=-1 \
-        "${NOTEBOOK}"
+jupyter nbconvert \
+    --to notebook \
+    --execute \
+    --inplace \
+    --allow-errors \
+    --ExecutePreprocessor.kernel_name=python3 \
+    --ExecutePreprocessor.timeout=-1 \
+    "${NOTEBOOK}"
 
 echo "Outputs saved to ${NOTEBOOK}"
 
 # Fail the job if any cell raised, so errors still show up in sacct.
-pixi run --frozen -e prod python - "${NOTEBOOK}" <<'EOF'
+python - "${NOTEBOOK}" <<'EOF'
 import json, sys
 
 nb = json.load(open(sys.argv[1]))
