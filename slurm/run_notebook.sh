@@ -49,6 +49,10 @@ set -u
 # Tell the notebook it's running unattended, so steps that wait for a person fail
 export HFRL_BATCH=1
 
+# Compute nodes have no display: pygame-rendered envs (FrozenLake, Taxi, ...) need
+# SDL's dummy video driver to render rgb_array frames without one
+export SDL_VIDEODRIVER=dummy
+
 # --allow-errors: keep going past a failing cell so the outputs are always saved
 #   (otherwise nbconvert writes nothing, and the whole run's output is lost).
 # timeout=-1: no per-cell time limit (training cells can run for a long time).
