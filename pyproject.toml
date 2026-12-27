@@ -30,9 +30,20 @@ imageio = "*"
 imageio-ffmpeg = "*"
 jupyterlab = "*"
 ipywidgets = "*"
+optuna = "*"
+shimmy = "*"
+pytablewriter = "*"
+rich = "*"
+moviepy = "*"
+# OpenCV for the Atari frame-preprocessing wrappers (headless: no GUI libraries needed)
+py-opencv = { version = "*", build = "headless*" }
+# ffmpeg command-line tool: huggingface_sb3 re-encodes the replay video with it (the course's `apt install ffmpeg`)
+ffmpeg = "*"
 
 [tool.pixi.pypi-dependencies]
 huggingfacerl = { path = ".", editable = true }
+rl-zoo3 = "*"
+ale-py = "*"
 
 # Torch comes from conda-forge, chosen per environment (CPU vs. CUDA)
 [tool.pixi.feature.cpu]
